@@ -1,3 +1,6 @@
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -19,7 +22,21 @@ import productosRoutes from "./routes/productos.routes.js";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 export const app = express();
+
+// Render (y otros proxies) exponen la IP real en X-Forwarded-For.
+app.set("trust proxy", 1);
+
+// Cabeceras de seguridad básicas (sin dependencias externas).
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
 
 app.use(cors({
   origin: env.appOrigin,
@@ -47,6 +64,17 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/promotions", promotionRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/contact", contactRoutes);
+
+// En producción (Render) servimos el build de React desde el mismo servicio.
+const distPath = path.resolve(__dirname, "../../dist");
+if (env.serveStatic && fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  // Fallback SPA: cualquier GET que no sea API devuelve index.html.
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);

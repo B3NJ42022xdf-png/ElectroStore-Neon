@@ -36,5 +36,24 @@ export const updateCategory = asyncHandler(async (req, res) => {
 export const deleteCategory = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   await prisma.category.delete({ where: { id } });
-  res.json({ ok: true, message: "Categoría eliminada." });
+  res.status(204).end();
+});
+
+export const adminGetCategory = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const item = await prisma.category.findUnique({
+    where: { id },
+    include: { _count: { select: { products: true } } },
+  });
+  if (!item) throw new ApiError(404, "Categoría no encontrada.");
+  res.json({ ok: true, item });
+});
+
+export const getCategoryBySlug = asyncHandler(async (req, res) => {
+  const item = await prisma.category.findFirst({
+    where: { slug: String(req.params.slug), isActive: true },
+    include: { _count: { select: { products: true } } },
+  });
+  if (!item) throw new ApiError(404, "Categoría no encontrada.");
+  res.json({ ok: true, item });
 });

@@ -1,8 +1,15 @@
 import { app } from "./app.js";
-import { env } from "./config/env.js";
+import { env, validateEnv } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 
 async function start() {
+  try {
+    validateEnv();
+  } catch (err) {
+    console.error(`❌ ${err.message}`);
+    process.exit(1);
+  }
+
   try {
     if (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("TU_CADENA")) {
       await prisma.$connect();
@@ -15,7 +22,7 @@ async function start() {
     console.warn("   El servidor iniciará, pero las rutas que usan BD fallarán hasta configurar Neon.");
   }
 
-  app.listen(env.port, () => {
+  app.listen(env.port, "0.0.0.0", () => {
     console.log(`🚀 API ElectroStore-Neon en http://localhost:${env.port}`);
   });
 }

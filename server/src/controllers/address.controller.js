@@ -7,6 +7,13 @@ export const listAddresses = asyncHandler(async (req, res) => {
   res.json({ ok: true, items });
 });
 
+export const getAddress = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const item = await prisma.address.findFirst({ where: { id, userId: req.user.id } });
+  if (!item) throw new ApiError(404, "Dirección no encontrada.");
+  res.json({ ok: true, item });
+});
+
 export const createAddress = asyncHandler(async (req, res) => {
   const { label, recipient, phone, line1, line2, city, state, postalCode, country, reference, isDefault } = req.body;
   if (!recipient || !phone || !line1 || !city || !state) throw new ApiError(400, "Completa los campos obligatorios de la dirección.");
@@ -35,5 +42,5 @@ export const deleteAddress = asyncHandler(async (req, res) => {
   const existing = await prisma.address.findFirst({ where: { id, userId: req.user.id } });
   if (!existing) throw new ApiError(404, "Dirección no encontrada.");
   await prisma.address.delete({ where: { id } });
-  res.json({ ok: true, message: "Dirección eliminada." });
+  res.status(204).end();
 });

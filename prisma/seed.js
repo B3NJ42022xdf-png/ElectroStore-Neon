@@ -50,6 +50,32 @@ const demoCustomers = [
   { firstName: "Ana",    lastName: "Castillo Vega",   email: "ana.castillo@demo.electrostore.pe",    phone: "945612378", password: "Cliente123*", isActive: true,  createdAt: new Date("2026-03-18T11:20:00.000Z") },
 ];
 
+const demoAddresses = {
+  "lucia.fernandez@demo.electrostore.pe": { label: "Casa", recipient: "Lucía Fernández Ramos", phone: "987654321", line1: "Av. Javier Prado 123", line2: "Dpto. 501", city: "Lima", state: "Lima", postalCode: "15036", reference: "Frente al parque" },
+  "carlos.mendoza@demo.electrostore.pe": { label: "Oficina", recipient: "Carlos Mendoza Torres", phone: "912345678", line1: "Av. Arequipa 2500", line2: "Piso 7", city: "Lima", state: "Lima", postalCode: "15046", reference: "Edificio corporativo" },
+  "maria.quispe@demo.electrostore.pe": { label: "Casa", recipient: "María Quispe Huamán", phone: "956781234", line1: "Jr. Cusco 480", line2: null, city: "Cusco", state: "Cusco", postalCode: "08000", reference: "Cerca de la plaza" },
+  "jorge.salazar@demo.electrostore.pe": { label: "Casa", recipient: "Jorge Salazar Rojas", phone: "934567812", line1: "Calle Los Olivos 210", line2: "Urb. Primavera", city: "Arequipa", state: "Arequipa", postalCode: "04001", reference: "Portón negro" },
+  "ana.castillo@demo.electrostore.pe": { label: "Casa", recipient: "Ana Castillo Vega", phone: "945612378", line1: "Av. Larco 777", line2: "Torre B, 302", city: "Trujillo", state: "La Libertad", postalCode: "13001", reference: "Frente al malecón" },
+};
+
+// Pedidos de demostración (idempotentes por orderNumber; no modifican stock).
+const demoOrders = [
+  { orderNumber: "ES-DEMO-0001", email: "lucia.fernandez@demo.electrostore.pe", status: "ENTREGADO", paymentStatus: "DEMO_CONFIRMADO", daysAgo: 40, notes: "Pedido de demostración", items: [{ sku: "APL-IP15", qty: 1 }, { sku: "LOG-MXM3S", qty: 1 }] },
+  { orderNumber: "ES-DEMO-0002", email: "carlos.mendoza@demo.electrostore.pe", status: "ENVIADO", paymentStatus: "DEMO_CONFIRMADO", daysAgo: 20, notes: "Pedido de demostración", items: [{ sku: "ASU-VIVO15", qty: 1 }] },
+  { orderNumber: "ES-DEMO-0003", email: "jorge.salazar@demo.electrostore.pe", status: "PREPARANDO", paymentStatus: "DEMO_CONFIRMADO", daysAgo: 8, notes: "Pedido de demostración", items: [{ sku: "SAM-S24", qty: 1 }, { sku: "SAM-65W", qty: 1 }] },
+  { orderNumber: "ES-DEMO-0004", email: "ana.castillo@demo.electrostore.pe", status: "PAGADO", paymentStatus: "DEMO_CONFIRMADO", daysAgo: 3, notes: "Pedido de demostración", items: [{ sku: "DEL-M27", qty: 2 }] },
+  { orderNumber: "ES-DEMO-0005", email: "lucia.fernandez@demo.electrostore.pe", status: "PENDIENTE", paymentStatus: "PENDIENTE", daysAgo: 1, notes: "Pedido de demostración", items: [{ sku: "KIN-NV2-1TB", qty: 1 }] },
+  { orderNumber: "ES-DEMO-0006", email: "carlos.mendoza@demo.electrostore.pe", status: "ENTREGADO", paymentStatus: "DEMO_CONFIRMADO", daysAgo: 60, notes: "Pedido de demostración", items: [{ sku: "RAZ-BSV2", qty: 1 }, { sku: "LOG-MXK", qty: 1 }] },
+];
+
+const demoReviews = [
+  { email: "lucia.fernandez@demo.electrostore.pe", sku: "APL-IP15", rating: 5, comment: "Excelente equipo, llegó rápido y en perfecto estado." },
+  { email: "carlos.mendoza@demo.electrostore.pe", sku: "ASU-VIVO15", rating: 4, comment: "Buena relación calidad-precio para trabajo diario." },
+  { email: "jorge.salazar@demo.electrostore.pe", sku: "SAM-S24", rating: 5, comment: "Cámara y batería destacables." },
+  { email: "ana.castillo@demo.electrostore.pe", sku: "DEL-M27", rating: 4, comment: "Monitor nítido, ideal para diseño." },
+  { email: "lucia.fernandez@demo.electrostore.pe", sku: "LOG-MXM3S", rating: 5, comment: "Muy cómodo y precisa la conexión." },
+];
+
 async function verificarConexion() {
   const url = process.env.DATABASE_URL || "";
   if (!url || url.includes("TU_CADENA") || url.includes("johndoe:randompassword@localhost")) {
@@ -67,8 +93,9 @@ async function main() {
   await prisma.role.upsert({ where: { name: "ADMIN" }, update: {}, create: { name: "ADMIN", description: "Administrador" } });
   await prisma.role.upsert({ where: { name: "CUSTOMER" }, update: {}, create: { name: "CUSTOMER", description: "Cliente" } });
 
-  for (const c of categories) await prisma.category.upsert({ where: { slug: c.slug }, update: c, create: c });
-  for (const b of brands) await prisma.brand.upsert({ where: { slug: b.slug }, update: b, create: b });
+  // update: {} => si ya existe, NO se sobrescribe; solo se crea cuando falta.
+  for (const c of categories) await prisma.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
+  for (const b of brands) await prisma.brand.upsert({ where: { slug: b.slug }, update: {}, create: b });
 
   for (const p of demoProducts) {
     const category = await prisma.category.findUnique({ where: { slug: p.cat } });
@@ -77,7 +104,8 @@ async function main() {
     const slug = p.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
     await prisma.product.upsert({
       where: { sku: p.sku },
-      update: { name:p.name, description:p.desc, price:p.price, discountPrice:p.discount, stock:p.stock, isFeatured:p.featured, isActive:true, categoryId:category.id, brandId:brand.id },
+      // No sobrescribe stock, precio, estado ni imagenes/especificaciones de productos existentes.
+      update: {},
       create: {
         name:p.name, slug, description:p.desc, price:p.price, discountPrice:p.discount, stock:p.stock, sku:p.sku, isFeatured:p.featured, isActive:true,
         categoryId:category.id, brandId:brand.id,
@@ -87,19 +115,15 @@ async function main() {
     });
   }
 
-  // Clientes ficticios de prueba (idempotente: upsert por email; no duplica ni elimina existentes)
+  // Clientes ficticios de prueba (idempotente por email).
+  // update: {} => si el cliente ya existe, NO se sobrescriben su contrasena,
+  // nombre, telefono, estado ni rol; solo se crea cuando falta.
   const customerRole = await prisma.role.findUnique({ where: { name: "CUSTOMER" } });
   for (const c of demoCustomers) {
     const passwordHash = await bcrypt.hash(c.password, 12);
-    await prisma.user.upsert({
+    const user = await prisma.user.upsert({
       where: { email: c.email.toLowerCase() },
-      update: {
-        firstName: c.firstName,
-        lastName: c.lastName,
-        phone: c.phone,
-        isActive: c.isActive,
-        roleId: customerRole.id,
-      },
+      update: {},
       create: {
         firstName: c.firstName,
         lastName: c.lastName,
@@ -112,8 +136,93 @@ async function main() {
         cart: { create: {} },
       },
     });
+
+    // Dirección de demostración (idempotente: solo crea si no existe una con la misma etiqueta).
+    const addressData = demoAddresses[c.email.toLowerCase()];
+    if (addressData) {
+      const existingAddress = await prisma.address.findFirst({
+        where: { userId: user.id, label: addressData.label },
+      });
+      if (!existingAddress) {
+        await prisma.address.create({
+          data: { userId: user.id, country: "Perú", isDefault: true, ...addressData },
+        });
+      }
+    }
+
     console.log(`Cliente asegurado: ${c.email}`);
   }
+
+  // Historial de pedidos de demostración (idempotente por orderNumber; no altera stock).
+  for (const o of demoOrders) {
+    const exists = await prisma.order.findUnique({ where: { orderNumber: o.orderNumber } });
+    if (exists) {
+      console.log(`Pedido demo ya existe: ${o.orderNumber}`);
+      continue;
+    }
+
+    const user = await prisma.user.findUnique({ where: { email: o.email.toLowerCase() } });
+    if (!user) continue;
+
+    const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
+
+    const items = [];
+    for (const item of o.items) {
+      const product = await prisma.product.findUnique({ where: { sku: item.sku } });
+      if (!product) continue;
+      const unitPrice = Number(product.discountPrice ?? product.price);
+      items.push({
+        productId: product.id,
+        productName: product.name,
+        unitPrice,
+        quantity: item.qty,
+        lineTotal: unitPrice * item.qty,
+      });
+    }
+    if (!items.length) continue;
+
+    const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0);
+    const shippingTotal = subtotal >= 500 ? 0 : 19.9;
+    const createdAt = new Date(Date.now() - o.daysAgo * 24 * 60 * 60 * 1000);
+
+    await prisma.order.create({
+      data: {
+        userId: user.id,
+        addressId: address?.id || null,
+        orderNumber: o.orderNumber,
+        status: o.status,
+        paymentStatus: o.paymentStatus,
+        subtotal,
+        discountTotal: 0,
+        shippingTotal,
+        total: subtotal + shippingTotal,
+        currency: "PEN",
+        notes: o.notes,
+        createdAt,
+        shippingAddress: address
+          ? {
+              recipient: address.recipient, phone: address.phone, line1: address.line1, line2: address.line2,
+              city: address.city, state: address.state, postalCode: address.postalCode, country: address.country, reference: address.reference,
+            }
+          : null,
+        items: { create: items },
+      },
+    });
+    console.log(`Pedido demo creado: ${o.orderNumber} (${o.email})`);
+  }
+
+  // Reseñas de demostración (idempotente por usuario+producto; no sobrescribe reseñas existentes).
+  for (const r of demoReviews) {
+    const user = await prisma.user.findUnique({ where: { email: r.email.toLowerCase() } });
+    const product = await prisma.product.findUnique({ where: { sku: r.sku } });
+    if (!user || !product) continue;
+    await prisma.review.upsert({
+      where: { userId_productId: { userId: user.id, productId: product.id } },
+      update: {},
+      create: { userId: user.id, productId: product.id, rating: r.rating, comment: r.comment },
+    });
+  }
+  console.log(`Reseñas demo aseguradas: ${demoReviews.length}`);
 
   const adminEmail = process.env.ADMIN_EMAIL;
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -122,7 +231,8 @@ async function main() {
     const hash = await bcrypt.hash(adminPassword, 12);
     await prisma.user.upsert({
       where: { email: adminEmail.toLowerCase() },
-      update: { roleId: adminRole.id, passwordHash: hash },
+      // No sobrescribe la contrasena ni el rol del admin si ya existe.
+      update: {},
       create: { firstName: "Admin", lastName: "ElectroStore", email: adminEmail.toLowerCase(), passwordHash: hash, roleId: adminRole.id },
     });
     console.log("Admin user ensured for", adminEmail);

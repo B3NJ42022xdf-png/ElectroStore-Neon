@@ -7,8 +7,10 @@ import {
   eliminarProducto,
 } from "../controllers/productos.controllers.js";
 import { validarProducto } from "../middlewares/validar.js";
+import { requireAuth, requireRole } from "../middlewares/auth.js";
 
 const router = Router();
+const adminOnly = [requireAuth, requireRole("ADMIN")];
 
 /**
  * @openapi
@@ -60,7 +62,7 @@ router.get("/:id", obtenerProductoPorId);
  *       400:
  *         description: Datos inválidos
  */
-router.post("/", validarProducto, crearProducto);
+router.post("/", adminOnly, validarProducto, crearProducto);
 
 /**
  * @openapi
@@ -88,7 +90,7 @@ router.post("/", validarProducto, crearProducto);
  *       404:
  *         description: Producto no encontrado
  */
-router.put("/:id", validarProducto, actualizarProducto);
+router.put("/:id", adminOnly, validarProducto, actualizarProducto);
 
 /**
  * @openapi
@@ -108,6 +110,6 @@ router.put("/:id", validarProducto, actualizarProducto);
  *       404:
  *         description: Producto no encontrado
  */
-router.delete("/:id", eliminarProducto);
+router.delete("/:id", adminOnly, eliminarProducto);
 
 export default router;

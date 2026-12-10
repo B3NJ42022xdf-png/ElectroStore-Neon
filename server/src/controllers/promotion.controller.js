@@ -48,5 +48,12 @@ export const updatePromotion = asyncHandler(async (req, res) => {
 
 export const deletePromotion = asyncHandler(async (req, res) => {
   await prisma.promotion.delete({ where: { id: Number(req.params.id) } });
-  res.json({ ok: true, message: "Promoción eliminada." });
+  res.status(204).end();
+});
+
+export const adminGetPromotion = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const item = await prisma.promotion.findUnique({ where: { id }, include: { product: true } });
+  if (!item) throw new ApiError(404, "Promoción no encontrada.");
+  res.json({ ok: true, item });
 });

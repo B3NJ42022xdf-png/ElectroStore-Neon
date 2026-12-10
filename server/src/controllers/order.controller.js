@@ -116,11 +116,29 @@ export const adminListOrders = asyncHandler(async (_req, res) => {
   res.json({ ok: true, items });
 });
 
+export const adminGetOrder = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const order = await prisma.order.findUnique({ where: { id }, include: orderInclude });
+  if (!order) throw new ApiError(404, "Pedido no encontrado.");
+  res.json({ ok: true, order });
+});
+
 export const adminUpdateOrderStatus = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const { status } = req.body;
   const allowed = ["PENDIENTE", "PAGADO", "PREPARANDO", "ENVIADO", "ENTREGADO", "CANCELADO"];
-  if (!allowed.includes(status)) throw new ApiError(400, "Estado inválido.");
+  if (!allowed.includes(status)) throw new ApiError(400, "Estado invǭlido.");
   const order = await prisma.order.update({ where: { id }, data: { status }, include: orderInclude });
   res.json({ ok: true, order });
+});
+
+export const adminDeleteOrder = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const order = await prisma.order.findUnique({ where: { id } });
+  if (!order) throw new ApiError(404, "Pedido no encontrado.");
+  await prisma.$transaction([
+    prisma.orderItem.deleteMany({ where: { orderId: id } }),
+    prisma.order.delete({ where: { id } }),
+  ]);
+  res.status(204).end();
 });

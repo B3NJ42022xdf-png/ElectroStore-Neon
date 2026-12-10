@@ -51,7 +51,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const token = signToken({ sub: user.id, role: user.role.name });
   res.cookie(env.sessionCookieName, token, cookieOptions());
-  res.status(201).json({ ok: true, user: safeUser(user) });
+  res.status(201).json({ ok: true, user: safeUser(user), token });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -70,7 +70,7 @@ export const login = asyncHandler(async (req, res) => {
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   const token = signToken({ sub: user.id, role: user.role.name });
   res.cookie(env.sessionCookieName, token, cookieOptions());
-  res.json({ ok: true, user: safeUser(user) });
+  res.json({ ok: true, user: safeUser(user), token });
 });
 
 export const adminLogin = asyncHandler(async (req, res) => {
@@ -87,7 +87,7 @@ export const adminLogin = asyncHandler(async (req, res) => {
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   const token = signToken({ sub: user.id, role: user.role.name });
   res.cookie(env.sessionCookieName, token, cookieOptions());
-  res.json({ ok: true, user: safeUser(user) });
+  res.json({ ok: true, user: safeUser(user), token });
 });
 
 export const logout = asyncHandler(async (_req, res) => {

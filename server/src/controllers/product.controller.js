@@ -21,7 +21,7 @@ function slugify(text) {
 export const listProducts = asyncHandler(async (req, res) => {
   const {
     search, category, brand, minPrice, maxPrice,
-    featured, offers, sort = "newest", page = "1", limit = "12",
+    featured, offers, available, sort = "newest", page = "1", limit = "12",
   } = req.query;
 
   const where = { isActive: true };
@@ -37,6 +37,7 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (brand) where.brand = { slug: String(brand) };
   if (featured === "true") where.isFeatured = true;
   if (offers === "true") where.discountPrice = { not: null };
+  if (available === "true") where.stock = { gt: 0 };
   if (minPrice || maxPrice) {
     where.price = {};
     if (minPrice) where.price.gte = Number(minPrice);
@@ -50,14 +51,23 @@ export const listProducts = asyncHandler(async (req, res) => {
     { createdAt: "desc" };
 
   const take = Math.min(Math.max(Number(limit) || 12, 1), 50);
-  const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
+  const currentPage = Math.max(Number(page) || 1, 1);
+  const skip = (currentPage - 1) * take;
 
   const [items, total] = await Promise.all([
     prisma.product.findMany({ where, include: productInclude, orderBy, skip, take }),
     prisma.product.count({ where }),
   ]);
 
-  res.json({ ok: true, items, total, page: Math.floor(skip / take) + 1, pages: Math.ceil(total / take) });
+  res.json({
+    ok: true,
+    items,
+    data: items,
+    meta: { page: currentPage, limit: take, total, totalPages: Math.ceil(total / take) },
+    total,
+    page: currentPage,
+    pages: Math.ceil(total / take),
+  });
 });
 
 export const getProductBySlug = asyncHandler(async (req, res) => {
@@ -101,12 +111,28 @@ export const adminListProducts = asyncHandler(async (req, res) => {
     ];
   }
   const take = Math.min(Number(limit) || 20, 100);
-  const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
+  const currentPage = Math.max(Number(page) || 1, 1);
+  const skip = (currentPage - 1) * take;
   const [items, total] = await Promise.all([
     prisma.product.findMany({ where, include: productInclude, orderBy: { createdAt: "desc" }, skip, take }),
     prisma.product.count({ where }),
   ]);
-  res.json({ ok: true, items, total, pages: Math.ceil(total / take) });
+  res.json({
+    ok: true,
+    items,
+    data: items,
+    meta: { page: currentPage, limit: take, total, totalPages: Math.ceil(total / take) },
+    total,
+    page: currentPage,
+    pages: Math.ceil(total / take),
+  });
+});
+
+export const adminGetProduct = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const product = await prisma.product.findUnique({ where: { id }, include: productInclude });
+  if (!product) throw new ApiError(404, "Producto no encontrado.");
+  res.json({ ok: true, product });
 });
 
 export const adminCreateProduct = asyncHandler(async (req, res) => {
@@ -176,5 +202,5 @@ export const adminUpdateProduct = asyncHandler(async (req, res) => {
 export const adminDeleteProduct = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   await prisma.product.delete({ where: { id } });
-  res.json({ ok: true, message: "Producto eliminado." });
+  res.status(204).end();
 });

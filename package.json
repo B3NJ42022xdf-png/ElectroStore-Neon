@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.6.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -14,7 +17,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "node --env-file=.env --experimental-strip-types prisma/seed.js",
+    "prisma:seed": "node --env-file-if-exists=.env --experimental-strip-types prisma/seed.js",
     "start": "node --env-file-if-exists=.env --experimental-strip-types server/src/server.js",
     "prisma:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate"
@@ -35,7 +38,8 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "swagger-jsdoc": "^6.3.0",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
