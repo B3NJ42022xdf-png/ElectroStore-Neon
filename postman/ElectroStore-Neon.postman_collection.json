@@ -108,7 +108,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "if (body.token) { pm.collectionVariables.set(\"tokenUsuario\", body.token); }"
+                  "if (body.token) { pm.collectionVariables.set(\"tokenUsuario\", body.token); pm.environment.set(\"tokenUsuario\", body.token); }"
                 ]
               }
             }
@@ -162,7 +162,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "if (body.token) { pm.collectionVariables.set(\"tokenAdmin\", body.token); }"
+                  "if (body.token) { pm.collectionVariables.set(\"tokenAdmin\", body.token); pm.environment.set(\"tokenAdmin\", body.token); }"
                 ]
               }
             }
@@ -930,7 +930,7 @@
                   "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('Rol ADMIN', function () { pm.expect(pm.response.json().user.role).to.eql('ADMIN'); });",
                   "const b = pm.response.json();",
-                  "if (b.token) { pm.collectionVariables.set(\"tokenAdmin\", b.token); }"
+                  "if (b.token) { pm.collectionVariables.set(\"tokenAdmin\", b.token); pm.environment.set(\"tokenAdmin\", b.token); }"
                 ]
               }
             }
@@ -1313,7 +1313,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "if (body.token) { pm.collectionVariables.set(\"tokenAdmin\", body.token); }"
+                  "if (body.token) { pm.collectionVariables.set(\"tokenAdmin\", body.token); pm.environment.set(\"tokenAdmin\", body.token); }"
                 ]
               }
             }
@@ -1358,7 +1358,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "if (body.token) { pm.collectionVariables.set(\"tokenUsuario\", body.token); }"
+                  "if (body.token) { pm.collectionVariables.set(\"tokenUsuario\", body.token); pm.environment.set(\"tokenUsuario\", body.token); }"
                 ]
               }
             }
@@ -1408,10 +1408,14 @@
           ]
         },
         {
-          "name": "4. Crear producto sin token (401)",
+          "name": "4. Crear producto sin token valido (401)",
           "request": {
             "method": "POST",
             "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token-invalido-senati"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"

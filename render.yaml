@@ -6,7 +6,7 @@ services:
     region: oregon
     branch: main
     # Un solo servicio: Express sirve la API y el build de React (mismo origen => cookies seguras).
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     # IMPORTANTE (plan Free de Render):
@@ -15,7 +15,7 @@ services:
     # - Alternativa en Free: ejecutar migraciones manualmente (con autorización) antes del primer deploy:
     #     DATABASE_URL=... npm run prisma:deploy
     # - Si más adelante autorizas migraciones automáticas por deploy, cambia buildCommand a:
-    #     npm ci && npm run build && npm run prisma:deploy
+    #     npm ci --include=dev && npm run build && npm run prisma:deploy
     # No desplegar automáticamente al hacer push; el despliegue es manual y autorizado.
     autoDeploy: false
     envVars:
