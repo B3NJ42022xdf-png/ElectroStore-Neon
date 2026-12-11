@@ -1,6 +1,7 @@
 import { env } from "./env.js";
 
 const servers = [
+  { url: "/", description: "Mismo origen (localhost o Render)" },
   { url: `http://localhost:${env.port}`, description: "Local" },
 ];
 
@@ -231,7 +232,7 @@ export const swaggerSpec = {
           firstName: { type: "string", example: "Lucía" },
           lastName: { type: "string", example: "Fernández Ramos" },
           email: { type: "string", example: "nuevo.cliente@demo.electrostore.pe" },
-          password: { type: "string", minLength: 8, example: "Cliente123*" },
+          password: { type: "string", minLength: 8, example: "********" },
           phone: { type: "string", example: "987654321" },
         },
       },
@@ -240,7 +241,7 @@ export const swaggerSpec = {
         required: ["email", "password"],
         properties: {
           email: { type: "string", example: "lucia.fernandez@demo.electrostore.pe" },
-          password: { type: "string", example: "Cliente123*" },
+          password: { type: "string", example: "********" },
         },
       },
       ProductInput: {
@@ -1165,3 +1166,706 @@ addConflict("/api/admin/categories", "post");
 addConflict("/api/admin/categories/{id}", "put");
 addConflict("/api/admin/brands", "post");
 addConflict("/api/admin/brands/{id}", "put");
+
+// =====================================================================
+// Completar documentación para evaluación: tablas, ejemplos y respuestas
+// =====================================================================
+
+const schemas = swaggerSpec.components.schemas;
+const reusableResponses = swaggerSpec.components.responses;
+
+// 1) Tablas/modelos que faltaban en la especificación
+schemas.ValidationError = {
+  type: "object",
+  description: "Respuesta de error de validación (Zod).",
+  properties: {
+    ok: { type: "boolean", example: false },
+    message: { type: "string", example: "Datos inválidos." },
+    errors: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          field: { type: "string", example: "email" },
+          message: { type: "string", example: "El correo no es válido." },
+        },
+      },
+    },
+  },
+};
+
+schemas.Role = {
+  type: "object",
+  description: "Tabla Role: roles del sistema (ADMIN, CUSTOMER).",
+  properties: {
+    id: { type: "integer", example: 1 },
+    name: { type: "string", example: "CUSTOMER" },
+    description: { type: "string", nullable: true, example: "Cliente de la tienda" },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+  },
+};
+
+schemas.PasswordResetToken = {
+  type: "object",
+  description: "Tabla PasswordResetToken: tokens de recuperación (solo se guarda el hash).",
+  properties: {
+    id: { type: "integer", example: 1 },
+    userId: { type: "integer", example: 3 },
+    tokenHash: { type: "string", writeOnly: true, description: "Hash SHA-256; el token en claro nunca se almacena." },
+    expiresAt: { type: "string", format: "date-time" },
+    usedAt: { type: "string", format: "date-time", nullable: true },
+    createdAt: { type: "string", format: "date-time" },
+  },
+};
+
+schemas.ProductImage = {
+  type: "object",
+  description: "Tabla ProductImage: galería de imágenes de un producto.",
+  properties: {
+    id: { type: "integer", example: 1 },
+    productId: { type: "integer", example: 1 },
+    url: { type: "string", example: "https://example.com/laptop.jpg" },
+    altText: { type: "string", nullable: true, example: "Laptop ASUS Vivobook 15" },
+    isPrimary: { type: "boolean", example: true },
+    sortOrder: { type: "integer", example: 0 },
+  },
+};
+
+schemas.ProductSpecification = {
+  type: "object",
+  description: "Tabla ProductSpecification: especificaciones clave-valor.",
+  properties: {
+    id: { type: "integer", example: 1 },
+    productId: { type: "integer", example: 1 },
+    key: { type: "string", example: "RAM" },
+    value: { type: "string", example: "16 GB" },
+    sortOrder: { type: "integer", example: 0 },
+  },
+};
+
+schemas.Favorite = {
+  type: "object",
+  description: "Tabla Favorite: productos favoritos por usuario.",
+  properties: {
+    id: { type: "integer", example: 1 },
+    userId: { type: "integer", example: 3 },
+    productId: { type: "integer", example: 1 },
+    product: { $ref: "#/components/schemas/Product" },
+    createdAt: { type: "string", format: "date-time" },
+  },
+};
+
+schemas.Review = {
+  type: "object",
+  description: "Tabla Review: reseñas de productos.",
+  properties: {
+    id: { type: "integer", example: 1 },
+    userId: { type: "integer", example: 3 },
+    productId: { type: "integer", example: 1 },
+    rating: { type: "integer", minimum: 1, maximum: 5, example: 5 },
+    comment: { type: "string", nullable: true, example: "Excelente relación calidad-precio." },
+    isApproved: { type: "boolean", example: true },
+    user: { $ref: "#/components/schemas/User" },
+    product: { $ref: "#/components/schemas/Product" },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
+  },
+};
+
+schemas.InventoryMovement = {
+  type: "object",
+  description: "Tabla InventoryMovement: entradas, salidas y ajustes de stock.",
+  properties: {
+    id: { type: "integer", example: 1 },
+    productId: { type: "integer", example: 1 },
+    userId: { type: "integer", nullable: true, example: 1 },
+    type: { type: "string", enum: ["ENTRADA", "SALIDA", "AJUSTE", "VENTA", "DEVOLUCION"], example: "AJUSTE" },
+    quantity: { type: "integer", example: -2 },
+    reason: { type: "string", nullable: true, example: "Ajuste manual desde panel admin" },
+    product: { $ref: "#/components/schemas/Product" },
+    user: { $ref: "#/components/schemas/User" },
+    createdAt: { type: "string", format: "date-time" },
+  },
+};
+
+schemas.StoreConfig = {
+  type: "object",
+  description: "Configuración de la tienda almacenada en server/data/store-config.json (no es una tabla de la base de datos).",
+  properties: {
+    storeName: { type: "string", example: "ElectroStore-Neon" },
+    currency: { type: "string", example: "PEN" },
+    supportEmail: { type: "string", example: "soporte@electrostore.pe" },
+    phone: { type: "string", example: "+51 999 999 999" },
+    address: { type: "string", example: "Lima, Perú" },
+  },
+};
+
+// 2) Nombres de tabla reales para las relaciones de Product
+if (schemas.Product?.properties?.images?.items) {
+  schemas.Product.properties.images.items.$ref = "#/components/schemas/ProductImage";
+}
+if (schemas.Product?.properties?.specifications?.items) {
+  schemas.Product.properties.specifications.items.$ref = "#/components/schemas/ProductSpecification";
+}
+delete schemas.Image;
+delete schemas.Specification;
+
+// 3) Respuestas reutilizables que faltaban (evita $ref roto)
+reusableResponses.ValidationError = {
+  description: "Datos inválidos (validación).",
+  content: {
+    "application/json": {
+      schema: { $ref: "#/components/schemas/ValidationError" },
+      example: {
+        ok: false,
+        message: "Datos inválidos.",
+        errors: [{ field: "email", message: "El correo no es válido." }],
+      },
+    },
+  },
+};
+reusableResponses.ServerError = {
+  description: "Error interno del servidor.",
+  content: {
+    "application/json": {
+      schema: { $ref: "#/components/schemas/Error" },
+      example: { ok: false, message: "Error interno del servidor." },
+    },
+  },
+};
+reusableResponses.Conflict = {
+  description: "Conflicto: el recurso ya existe.",
+  content: {
+    "application/json": {
+      schema: { $ref: "#/components/schemas/Error" },
+      example: { ok: false, message: "El recurso ya existe." },
+    },
+  },
+};
+
+for (const [name, example] of Object.entries({
+  Unauthorized: { ok: false, message: "No autenticado." },
+  Forbidden: { ok: false, message: "Sin permisos." },
+  NotFound: { ok: false, message: "No encontrado." },
+  BadRequest: { ok: false, message: "Solicitud inválida." },
+})) {
+  const media = reusableResponses[name]?.content?.["application/json"];
+  if (media && media.example === undefined) media.example = example;
+}
+
+// 4) Ejemplos base de las entidades
+const userExample = {
+  id: 3,
+  firstName: "Lucía",
+  lastName: "Fernández Ramos",
+  email: "lucia.fernandez@demo.electrostore.pe",
+  phone: "987654321",
+  avatarUrl: null,
+  role: "CUSTOMER",
+  createdAt: "2026-01-15T10:30:00.000Z",
+};
+const adminUserExample = {
+  id: 1,
+  firstName: "Admin",
+  lastName: "ElectroStore",
+  email: "admin.demo@electrostore.pe",
+  phone: null,
+  avatarUrl: null,
+  role: "ADMIN",
+  createdAt: "2026-01-01T09:00:00.000Z",
+};
+const categoryExample = {
+  id: 1,
+  name: "Laptops",
+  slug: "laptops",
+  description: "Equipos portátiles",
+  imageUrl: null,
+  isActive: true,
+  _count: { products: 4 },
+};
+const brandExample = {
+  id: 1,
+  name: "ASUS",
+  slug: "asus",
+  logoUrl: null,
+  isActive: true,
+  _count: { products: 3 },
+};
+const productExample = {
+  id: 1,
+  name: "Laptop ASUS Vivobook 15",
+  slug: "laptop-asus-vivobook-15",
+  description: "Laptop versátil para estudio y trabajo.",
+  price: 2899,
+  discountPrice: 2599,
+  stock: 12,
+  sku: "ASU-VIVO15",
+  isFeatured: true,
+  isActive: true,
+  category: { id: 1, name: "Laptops", slug: "laptops", description: "Equipos portátiles", imageUrl: null, isActive: true },
+  brand: { id: 1, name: "ASUS", slug: "asus", logoUrl: null, isActive: true },
+  images: [{ id: 1, productId: 1, url: "https://example.com/laptop.jpg", altText: "Laptop ASUS Vivobook 15", isPrimary: true, sortOrder: 0 }],
+  specifications: [{ id: 1, productId: 1, key: "RAM", value: "16 GB", sortOrder: 0 }],
+};
+const cartExample = {
+  id: 1,
+  userId: 3,
+  items: [{ id: 1, productId: 1, quantity: 1, product: productExample }],
+};
+const favoriteExample = {
+  id: 1,
+  userId: 3,
+  productId: 1,
+  product: productExample,
+  createdAt: "2026-01-15T10:32:00.000Z",
+};
+const addressExample = {
+  id: 1,
+  label: "Casa",
+  recipient: "Lucía Fernández Ramos",
+  phone: "987654321",
+  line1: "Av. Javier Prado 123",
+  line2: null,
+  city: "Lima",
+  state: "Lima",
+  postalCode: "15046",
+  country: "Perú",
+  reference: "Frente al parque",
+  isDefault: true,
+};
+const reviewExample = {
+  id: 1,
+  userId: 3,
+  productId: 1,
+  rating: 5,
+  comment: "Excelente relación calidad-precio.",
+  isApproved: true,
+  user: { firstName: "Lucía", lastName: "Fernández Ramos", avatarUrl: null },
+  product: { id: 1, name: "Laptop ASUS Vivobook 15", slug: "laptop-asus-vivobook-15" },
+  createdAt: "2026-01-15T10:33:00.000Z",
+  updatedAt: "2026-01-15T10:33:00.000Z",
+};
+const promotionExample = {
+  id: 1,
+  name: "Semana Tecnológica",
+  description: "Descuento especial en laptops.",
+  type: "PORCENTAJE",
+  value: 10,
+  startsAt: "2026-01-10T00:00:00.000Z",
+  endsAt: "2026-01-20T23:59:59.000Z",
+  isActive: true,
+  productId: 1,
+  bannerUrl: "https://example.com/promo.jpg",
+  product: productExample,
+};
+const orderItemExample = {
+  id: 1,
+  productId: 1,
+  productName: "Laptop ASUS Vivobook 15",
+  unitPrice: 2599,
+  quantity: 1,
+  lineTotal: 2599,
+};
+const orderExample = {
+  id: 1,
+  orderNumber: "ES-20260115-ABCDE",
+  status: "PENDIENTE",
+  paymentStatus: "DEMO_CONFIRMADO",
+  subtotal: 2599,
+  discountTotal: 0,
+  shippingTotal: 0,
+  total: 2599,
+  currency: "PEN",
+  items: [orderItemExample],
+  address: addressExample,
+  createdAt: "2026-01-15T10:35:00.000Z",
+};
+const movementExample = {
+  id: 1,
+  productId: 1,
+  userId: 1,
+  type: "AJUSTE",
+  quantity: -2,
+  reason: "Ajuste manual desde panel admin",
+  product: { name: "Laptop ASUS Vivobook 15", sku: "ASU-VIVO15" },
+  user: { firstName: "Admin", lastName: "ElectroStore" },
+  createdAt: "2026-01-15T10:40:00.000Z",
+};
+const configExample = {
+  storeName: "ElectroStore-Neon",
+  currency: "PEN",
+  supportEmail: "soporte@electrostore.pe",
+  phone: "+51 999 999 999",
+  address: "Lima, Perú",
+};
+const legacyProductExample = {
+  id: 1,
+  nombre: "Laptop ASUS Vivobook 15",
+  descripcion: "Laptop versátil para estudio y trabajo.",
+  precio: 2899,
+  stock: 12,
+  categoria: "Laptops",
+  categoriaId: 1,
+  imagen: "https://example.com/laptop.jpg",
+  sku: "ASU-VIVO15",
+  slug: "laptop-asus-vivobook-15",
+  brand: "ASUS",
+  createdAt: "2026-01-15T10:30:00.000Z",
+  updatedAt: "2026-01-15T10:30:00.000Z",
+};
+
+const okResponse = (extra = {}) => ({ ok: true, ...extra });
+
+// 5) Ejemplos para respuestas correctas (incluye endpoints sin schema previo)
+const successExamples = {
+  "GET /api/health": okResponse({ name: "ElectroStore-Neon API" }),
+  "POST /api/auth/register": okResponse({ user: userExample, token: "<jwt>" }),
+  "POST /api/auth/login": okResponse({ user: userExample, token: "<jwt>" }),
+  "POST /api/auth/admin/login": okResponse({ user: adminUserExample, token: "<jwt>" }),
+  "POST /api/auth/logout": okResponse({ message: "Sesión cerrada." }),
+  "PUT /api/auth/profile": okResponse({ user: userExample }),
+  "PUT /api/auth/password": okResponse({ message: "Contraseña actualizada." }),
+  "POST /api/auth/forgot-password": okResponse({
+    message: "Si el correo existe, recibirás instrucciones para restablecer tu contraseña.",
+  }),
+  "POST /api/auth/reset-password": okResponse({ message: "Contraseña restablecida correctamente." }),
+  "GET /api/products/featured": okResponse({ items: [productExample] }),
+  "GET /api/products/offers": okResponse({ items: [productExample] }),
+  "GET /api/categories": okResponse({ items: [categoryExample] }),
+  "GET /api/categories/{slug}": okResponse({ item: categoryExample }),
+  "GET /api/brands": okResponse({ items: [brandExample] }),
+  "GET /api/brands/{slug}": okResponse({ item: brandExample }),
+  "DELETE /api/cart": okResponse({ cart: cartExample }),
+  "POST /api/cart/items": okResponse({ cart: cartExample }),
+  "PUT /api/cart/items/{itemId}": okResponse({ cart: cartExample }),
+  "DELETE /api/cart/items/{itemId}": okResponse({ cart: cartExample }),
+  "GET /api/favorites": okResponse({ items: [favoriteExample] }),
+  "POST /api/favorites/toggle": okResponse({ liked: true }),
+  "GET /api/orders/{id}": okResponse({ order: orderExample }),
+  "GET /api/addresses": okResponse({ items: [addressExample] }),
+  "POST /api/addresses": okResponse({ item: addressExample }),
+  "GET /api/addresses/{id}": okResponse({ item: addressExample }),
+  "PUT /api/addresses/{id}": okResponse({ item: addressExample }),
+  "PATCH /api/addresses/{id}": okResponse({ item: addressExample }),
+  "GET /api/reviews": okResponse({ items: [reviewExample] }),
+  "POST /api/reviews": okResponse({ review: reviewExample }),
+  "GET /api/reviews/{id}": okResponse({ review: reviewExample }),
+  "PUT /api/reviews/{id}": okResponse({ review: reviewExample }),
+  "PATCH /api/reviews/{id}": okResponse({ review: reviewExample }),
+  "GET /api/promotions": okResponse({ items: [promotionExample] }),
+  "POST /api/contact": okResponse({ message: "Mensaje recibido. Te responderemos pronto." }),
+  "GET /api/admin/dashboard": okResponse({
+    stats: {
+      products: 14,
+      customers: 5,
+      orders: 6,
+      categories: 12,
+      brands: 10,
+      revenue: 12345.6,
+      lowStockCount: 2,
+    },
+    salesChart: [{ key: "2026-01-15", label: "jue 15", total: 2599 }],
+    lowStock: [productExample],
+    recentOrders: [
+      {
+        id: 1,
+        orderNumber: "ES-20260115-ABCDE",
+        status: "PENDIENTE",
+        total: 2599,
+        createdAt: "2026-01-15T10:35:00.000Z",
+        user: { firstName: "Lucía", lastName: "Fernández Ramos", email: "lucia.fernandez@demo.electrostore.pe" },
+      },
+    ],
+  }),
+  "GET /api/admin/products": okResponse({
+    items: [productExample],
+    data: [productExample],
+    meta: { page: 1, limit: 20, total: 14, totalPages: 1 },
+    total: 14,
+    page: 1,
+    pages: 1,
+  }),
+  "POST /api/admin/products": okResponse({ product: productExample }),
+  "GET /api/admin/products/{id}": okResponse({ product: productExample }),
+  "PUT /api/admin/products/{id}": okResponse({ product: productExample }),
+  "PATCH /api/admin/products/{id}": okResponse({ product: productExample }),
+  "GET /api/admin/categories": okResponse({ items: [categoryExample] }),
+  "POST /api/admin/categories": okResponse({ item: categoryExample }),
+  "GET /api/admin/categories/{id}": okResponse({ item: categoryExample }),
+  "PUT /api/admin/categories/{id}": okResponse({ item: categoryExample }),
+  "PATCH /api/admin/categories/{id}": okResponse({ item: categoryExample }),
+  "GET /api/admin/brands": okResponse({ items: [brandExample] }),
+  "POST /api/admin/brands": okResponse({ item: brandExample }),
+  "GET /api/admin/brands/{id}": okResponse({ item: brandExample }),
+  "PUT /api/admin/brands/{id}": okResponse({ item: brandExample }),
+  "PATCH /api/admin/brands/{id}": okResponse({ item: brandExample }),
+  "GET /api/admin/customers": okResponse({
+    items: [
+      {
+        id: 3,
+        firstName: "Lucía",
+        lastName: "Fernández Ramos",
+        email: "lucia.fernandez@demo.electrostore.pe",
+        phone: "987654321",
+        isActive: true,
+        createdAt: "2026-01-15T10:30:00.000Z",
+        lastLoginAt: "2026-01-15T10:31:00.000Z",
+        _count: { orders: 2 },
+      },
+    ],
+  }),
+  "POST /api/admin/customers": okResponse({
+    item: {
+      id: 3,
+      firstName: "Lucía",
+      lastName: "Fernández Ramos",
+      email: "lucia.fernandez@demo.electrostore.pe",
+      phone: "987654321",
+      isActive: true,
+      createdAt: "2026-01-15T10:30:00.000Z",
+      lastLoginAt: null,
+      _count: { orders: 0 },
+    },
+  }),
+  "GET /api/admin/customers/{id}": okResponse({
+    item: {
+      id: 3,
+      firstName: "Lucía",
+      lastName: "Fernández Ramos",
+      email: "lucia.fernandez@demo.electrostore.pe",
+      phone: "987654321",
+      isActive: true,
+      createdAt: "2026-01-15T10:30:00.000Z",
+      lastLoginAt: "2026-01-15T10:31:00.000Z",
+      role: { name: "CUSTOMER" },
+      _count: { orders: 2 },
+    },
+  }),
+  "PUT /api/admin/customers/{id}": okResponse({
+    item: {
+      id: 3,
+      firstName: "Lucía",
+      lastName: "Fernández Ramos",
+      email: "lucia.fernandez@demo.electrostore.pe",
+      phone: "987654321",
+      isActive: true,
+      createdAt: "2026-01-15T10:30:00.000Z",
+      lastLoginAt: "2026-01-15T10:31:00.000Z",
+      _count: { orders: 2 },
+    },
+  }),
+  "PATCH /api/admin/customers/{id}": okResponse({
+    item: {
+      id: 3,
+      firstName: "Lucía",
+      lastName: "Fernández Ramos",
+      email: "lucia.fernandez@demo.electrostore.pe",
+      phone: "987654321",
+      isActive: true,
+      createdAt: "2026-01-15T10:30:00.000Z",
+      lastLoginAt: "2026-01-15T10:31:00.000Z",
+      _count: { orders: 2 },
+    },
+  }),
+  "PATCH /api/admin/customers/{id}/toggle": okResponse({ item: { id: 3, isActive: false } }),
+  "GET /api/admin/orders": okResponse({ items: [orderExample] }),
+  "GET /api/admin/orders/{id}": okResponse({ order: orderExample }),
+  "PATCH /api/admin/orders/{id}/status": okResponse({ order: orderExample }),
+  "GET /api/admin/promotions": okResponse({ items: [promotionExample] }),
+  "POST /api/admin/promotions": okResponse({ item: promotionExample }),
+  "GET /api/admin/promotions/{id}": okResponse({ item: promotionExample }),
+  "PUT /api/admin/promotions/{id}": okResponse({ item: promotionExample }),
+  "PATCH /api/admin/promotions/{id}": okResponse({ item: promotionExample }),
+  "GET /api/admin/inventory": okResponse({ items: [productExample] }),
+  "PATCH /api/admin/inventory/{id}/stock": okResponse({ item: productExample }),
+  "GET /api/admin/inventory/movements": okResponse({ items: [movementExample] }),
+  "GET /api/admin/reports": okResponse({
+    report: {
+      totalRevenue: 12345.6,
+      totalOrders: 6,
+      ordersByStatus: [{ status: "PENDIENTE", _count: { _all: 2 }, _sum: { total: 5198 } }],
+      topProducts: [{ productId: 1, productName: "Laptop ASUS Vivobook 15", _sum: { quantity: 3, lineTotal: 7797 } }],
+      monthlySales: [{ month: "2026-01", total: 12345.6 }],
+    },
+  }),
+  "GET /api/admin/config": okResponse({ config: configExample }),
+  "PUT /api/admin/config": okResponse({ config: configExample }),
+  "PATCH /api/admin/config": okResponse({ config: configExample }),
+  "GET /api/productos": [legacyProductExample],
+  "POST /api/productos": legacyProductExample,
+  "GET /api/productos/{id}": legacyProductExample,
+  "PUT /api/productos/{id}": legacyProductExample,
+  "DELETE /api/productos/{id}": okResponse({ message: "Producto eliminado correctamente." }),
+};
+
+for (const [key, example] of Object.entries(successExamples)) {
+  const separator = key.indexOf(" ");
+  const method = key.slice(0, separator).toLowerCase();
+  const pathKey = key.slice(separator + 1);
+  const operation = swaggerSpec.paths[pathKey]?.[method];
+  if (!operation?.responses) continue;
+  const successCode = Object.keys(operation.responses).find(
+    (code) => Number(code) >= 200 && Number(code) < 300 && code !== "204"
+  );
+  if (!successCode) continue;
+  const response = operation.responses[successCode];
+  if (!response || response.$ref) continue;
+  response.content = response.content || {};
+  response.content["application/json"] = response.content["application/json"] || {};
+  if (response.content["application/json"].example === undefined) {
+    response.content["application/json"].example = example;
+  }
+}
+
+// 6) Respuestas de error con contenido, ejemplo y 500 en todas las operaciones
+const errorExamples = {
+  400: { ok: false, message: "Datos inválidos." },
+  401: { ok: false, message: "No autenticado." },
+  403: { ok: false, message: "Sin permisos." },
+  404: { ok: false, message: "No encontrado." },
+  409: { ok: false, message: "El recurso ya existe." },
+  429: { ok: false, message: "Demasiadas solicitudes. Intenta más tarde." },
+  500: { ok: false, message: "Error interno del servidor." },
+};
+const validationExample = {
+  ok: false,
+  message: "Datos inválidos.",
+  errors: [{ field: "email", message: "El correo no es válido." }],
+};
+
+for (const methods of Object.values(swaggerSpec.paths)) {
+  for (const [method, operation] of Object.entries(methods)) {
+    if (!["get", "post", "put", "patch", "delete"].includes(method)) continue;
+    if (!operation || typeof operation !== "object") continue;
+    operation.responses = operation.responses || {};
+    if (!operation.responses["500"]) {
+      operation.responses["500"] = {
+        description: "Error interno del servidor.",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+            example: errorExamples[500],
+          },
+        },
+      };
+    }
+    for (const [code, response] of Object.entries(operation.responses)) {
+      if (!response || typeof response !== "object" || response.$ref) continue;
+      if (code === "204") {
+        delete response.content;
+        continue;
+      }
+      const isError = Number(code) >= 400;
+      if (!response.content && isError) {
+        response.content = {
+          "application/json": {
+            schema: {
+              $ref:
+                code === "400"
+                  ? "#/components/schemas/ValidationError"
+                  : "#/components/schemas/Error",
+            },
+            example: code === "400" ? validationExample : errorExamples[code] || { ok: false, message: "Error." },
+          },
+        };
+      }
+      const media = response.content?.["application/json"];
+      if (!media) continue;
+      if (media.example === undefined) {
+        if (isError) {
+          const usesValidationSchema = String(media.schema?.$ref || "").includes("ValidationError");
+          media.example = code === "400"
+            ? (usesValidationSchema ? validationExample : errorExamples[400])
+            : errorExamples[code] || { ok: false, message: "Error." };
+        } else if (media.schema) {
+          media.example = buildExample(media.schema, "response");
+        }
+      }
+    }
+  }
+}
+
+// 7) Ejemplos de request bodies y completar ejemplos desde schemas
+function resolveSchemaRef(ref) {
+  return ref
+    .replace(/^#\//, "")
+    .split("/")
+    .reduce((node, key) => (node ? node[key] : undefined), swaggerSpec);
+}
+
+function buildExample(schema, mode = "response") {
+  if (!schema || typeof schema !== "object") return undefined;
+  if (schema.example !== undefined) return schema.example;
+  if (schema.default !== undefined) return schema.default;
+  if (schema.$ref) return buildExample(resolveSchemaRef(schema.$ref), mode);
+  if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+  if (Array.isArray(schema.allOf)) {
+    return Object.assign(
+      {},
+      ...schema.allOf
+        .map((part) => buildExample(part, mode))
+        .filter((value) => value !== undefined)
+    );
+  }
+  if (Array.isArray(schema.oneOf)) return buildExample(schema.oneOf[0], mode);
+  if (Array.isArray(schema.anyOf)) return buildExample(schema.anyOf[0], mode);
+  if (schema.type === "array") {
+    const item = buildExample(schema.items || {}, mode);
+    return item === undefined ? [] : [item];
+  }
+  if (schema.type === "object" || schema.properties) {
+    const result = {};
+    for (const [key, property] of Object.entries(schema.properties || {})) {
+      if (mode === "response" && property.writeOnly) continue;
+      if (mode === "request" && property.readOnly) continue;
+      const value = buildExample(property, mode);
+      if (value !== undefined) result[key] = value;
+    }
+    return result;
+  }
+  if (schema.type === "string") {
+    if (schema.format === "date-time") return "2026-01-15T10:30:00.000Z";
+    if (schema.format === "date") return "2026-01-15";
+    if (schema.format === "email") return "usuario@demo.electrostore.pe";
+    if (schema.format === "uri" || schema.format === "url") return "https://example.com/recurso";
+    return "texto";
+  }
+  if (schema.type === "integer" || schema.type === "number") {
+    return schema.minimum !== undefined ? schema.minimum : 1;
+  }
+  if (schema.type === "boolean") return true;
+  return undefined;
+}
+
+for (const methods of Object.values(swaggerSpec.paths)) {
+  for (const [method, operation] of Object.entries(methods)) {
+    if (!["post", "put", "patch"].includes(method)) continue;
+    if (!operation?.requestBody?.content) continue;
+    for (const media of Object.values(operation.requestBody.content)) {
+      if (media.example === undefined && media.schema) {
+        const example = buildExample(media.schema, "request");
+        if (example !== undefined) media.example = example;
+      }
+    }
+  }
+}
+
+// 8) Completar ejemplos de respuestas correctas que ya tenían schema
+for (const methods of Object.values(swaggerSpec.paths)) {
+  for (const [method, operation] of Object.entries(methods)) {
+    if (!["get", "post", "put", "patch", "delete"].includes(method)) continue;
+    for (const response of Object.values(operation?.responses || {})) {
+      if (!response || typeof response !== "object" || response.$ref) continue;
+      const media = response.content?.["application/json"];
+      if (media && media.example === undefined && media.schema) {
+        media.example = buildExample(media.schema, "response");
+      }
+    }
+  }
+}
+
+// 9) Contexto de tablas y alcance de la documentación
+swaggerSpec.info.description +=
+  "\n\n**Tablas de la base de datos (17):** Role, User, PasswordResetToken, Category, Brand, Product, ProductImage, ProductSpecification, Cart, CartItem, Favorite, Address, Order, OrderItem, Promotion, Review, InventoryMovement. " +
+  "Cada una tiene su esquema al final de esta página. La configuración de la tienda (`/api/admin/config`) se guarda en un archivo JSON y no representa una tabla de la base de datos.";

@@ -43,11 +43,11 @@ const demoProducts = [
 ];
 
 const demoCustomers = [
-  { firstName: "Lucía",  lastName: "Fernández Ramos", email: "lucia.fernandez@demo.electrostore.pe", phone: "987654321", password: "Cliente123*", isActive: true,  createdAt: new Date("2026-01-15T10:00:00.000Z") },
-  { firstName: "Carlos", lastName: "Mendoza Torres",  email: "carlos.mendoza@demo.electrostore.pe",  phone: "912345678", password: "Cliente123*", isActive: true,  createdAt: new Date("2026-02-03T14:30:00.000Z") },
-  { firstName: "María",  lastName: "Quispe Huamán",   email: "maria.quispe@demo.electrostore.pe",    phone: "956781234", password: "Cliente123*", isActive: false, createdAt: new Date("2026-02-20T09:15:00.000Z") },
-  { firstName: "Jorge",  lastName: "Salazar Rojas",   email: "jorge.salazar@demo.electrostore.pe",   phone: "934567812", password: "Cliente123*", isActive: true,  createdAt: new Date("2026-03-05T16:45:00.000Z") },
-  { firstName: "Ana",    lastName: "Castillo Vega",   email: "ana.castillo@demo.electrostore.pe",    phone: "945612378", password: "Cliente123*", isActive: true,  createdAt: new Date("2026-03-18T11:20:00.000Z") },
+  { firstName: "Lucía",  lastName: "Fernández Ramos", email: "lucia.fernandez@demo.electrostore.pe", phone: "987654321", isActive: true,  createdAt: new Date("2026-01-15T10:00:00.000Z") },
+  { firstName: "Carlos", lastName: "Mendoza Torres",  email: "carlos.mendoza@demo.electrostore.pe",  phone: "912345678", isActive: true,  createdAt: new Date("2026-02-03T14:30:00.000Z") },
+  { firstName: "María",  lastName: "Quispe Huamán",   email: "maria.quispe@demo.electrostore.pe",    phone: "956781234", isActive: false, createdAt: new Date("2026-02-20T09:15:00.000Z") },
+  { firstName: "Jorge",  lastName: "Salazar Rojas",   email: "jorge.salazar@demo.electrostore.pe",   phone: "934567812", isActive: true,  createdAt: new Date("2026-03-05T16:45:00.000Z") },
+  { firstName: "Ana",    lastName: "Castillo Vega",   email: "ana.castillo@demo.electrostore.pe",    phone: "945612378", isActive: true,  createdAt: new Date("2026-03-18T11:20:00.000Z") },
 ];
 
 const demoAddresses = {
@@ -116,26 +116,32 @@ async function main() {
   }
 
   // Clientes ficticios de prueba (idempotente por email).
-  // update: {} => si el cliente ya existe, NO se sobrescriben su contrasena,
+  // Si el cliente ya existe, NO se sobrescriben su contrasena,
   // nombre, telefono, estado ni rol; solo se crea cuando falta.
   const customerRole = await prisma.role.findUnique({ where: { name: "CUSTOMER" } });
+  const demoCustomerPassword = process.env.DEMO_CUSTOMER_PASSWORD;
   for (const c of demoCustomers) {
-    const passwordHash = await bcrypt.hash(c.password, 12);
-    const user = await prisma.user.upsert({
-      where: { email: c.email.toLowerCase() },
-      update: {},
-      create: {
-        firstName: c.firstName,
-        lastName: c.lastName,
-        email: c.email.toLowerCase(),
-        phone: c.phone,
-        passwordHash,
-        isActive: c.isActive,
-        roleId: customerRole.id,
-        createdAt: c.createdAt,
-        cart: { create: {} },
-      },
-    });
+    let user = await prisma.user.findUnique({ where: { email: c.email.toLowerCase() } });
+    if (!user) {
+      if (!demoCustomerPassword) {
+        console.log(`Cliente demo omitido (DEMO_CUSTOMER_PASSWORD no configurada): ${c.email}`);
+        continue;
+      }
+      const passwordHash = await bcrypt.hash(demoCustomerPassword, 12);
+      user = await prisma.user.create({
+        data: {
+          firstName: c.firstName,
+          lastName: c.lastName,
+          email: c.email.toLowerCase(),
+          phone: c.phone,
+          passwordHash,
+          isActive: c.isActive,
+          roleId: customerRole.id,
+          createdAt: c.createdAt,
+          cart: { create: {} },
+        },
+      });
+    }
 
     // Dirección de demostración (idempotente: solo crea si no existe una con la misma etiqueta).
     const addressData = demoAddresses[c.email.toLowerCase()];

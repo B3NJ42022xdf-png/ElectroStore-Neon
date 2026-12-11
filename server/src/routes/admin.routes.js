@@ -47,6 +47,7 @@ router.get("/customers", customers);
 router.get("/customers/:id", validarParams(idParamsSchema), getCustomer);
 router.post("/customers", validar(adminCrearClienteSchema), createCustomer);
 router.put("/customers/:id", validarParams(idParamsSchema), validar(adminActualizarClienteSchema), updateCustomer);
+router.patch("/customers/:id", validarParams(idParamsSchema), validar(adminActualizarClienteSchema), updateCustomer);
 router.patch("/customers/:id/toggle", validarParams(idParamsSchema), toggleCustomerActive);
 
 router.get("/orders", adminListOrders);
@@ -68,5 +69,6 @@ router.get("/inventory/movements", inventoryMovements);
 router.get("/reports", reports);
 router.get("/config", getStoreConfig);
 router.put("/config", validar(actualizarConfigSchema), updateStoreConfig);
+router.patch("/config", validar(actualizarConfigSchema), updateStoreConfig);
 
 export default router;

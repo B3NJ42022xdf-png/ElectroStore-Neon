@@ -17,6 +17,9 @@ dist
 dist-ssr
 *.local
 
+# Postman local environment with demo credentials
+postman/*.local.postman_environment.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

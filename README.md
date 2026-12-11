@@ -63,7 +63,7 @@ Crear/aplicar migraciones (requiere `DATABASE_URL` válida de Neon; **solicita a
 npm run prisma:migrate
 ```
 
-Seed de datos de demostración (roles, categorías, marcas, productos). Para crear admin, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` en el entorno antes de ejecutar:
+Seed de datos de demostración (roles, categorías, marcas, productos). Para crear admin, define `ADMIN_EMAIL` y `ADMIN_PASSWORD`; para crear clientes demo nuevos, define `DEMO_CUSTOMER_PASSWORD`. Las credenciales no se guardan en el repositorio.
 ```bash
 npm run prisma:seed
 ```
@@ -161,15 +161,15 @@ npm run lint
 
 El seed crea **5 clientes ficticios** (visibles en la tabla `User` de Neon), cada uno con dirección y pedidos de ejemplo:
 
-| Cliente | Correo | Contraseña | Estado |
-| --- | --- | --- | --- |
-| Lucía Fernández Ramos | `lucia.fernandez@demo.electrostore.pe` | `Cliente123*` | Activa |
-| Carlos Mendoza Torres | `carlos.mendoza@demo.electrostore.pe` | `Cliente123*` | Activa |
-| María Quispe Huamán | `maria.quispe@demo.electrostore.pe` | `Cliente123*` | Inactiva |
-| Jorge Salazar Rojas | `jorge.salazar@demo.electrostore.pe` | `Cliente123*` | Activa |
-| Ana Castillo Vega | `ana.castillo@demo.electrostore.pe` | `Cliente123*` | Activa |
+| Cliente | Correo | Estado |
+| --- | --- | --- |
+| Lucía Fernández Ramos | `lucia.fernandez@demo.electrostore.pe` | Activa |
+| Carlos Mendoza Torres | `carlos.mendoza@demo.electrostore.pe` | Activa |
+| María Quispe Huamán | `maria.quispe@demo.electrostore.pe` | Inactiva |
+| Jorge Salazar Rojas | `jorge.salazar@demo.electrostore.pe` | Activa |
+| Ana Castillo Vega | `ana.castillo@demo.electrostore.pe` | Activa |
 
-El administrador **no** se crea con credenciales por defecto: define `ADMIN_EMAIL` y `ADMIN_PASSWORD` antes de ejecutar el seed. El seed es idempotente (usa `upsert` por email/SKU y no duplica pedidos demo).
+Las contraseñas demo **no se publican en el repositorio**; se entregan al evaluador por separado. El administrador **no** se crea con credenciales por defecto: define `ADMIN_EMAIL` y `ADMIN_PASSWORD` antes de ejecutar el seed. El seed es idempotente (usa `upsert` por email/SKU y no duplica pedidos demo).
 
 ## Documentación de la API (Swagger)
 

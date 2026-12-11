@@ -88,7 +88,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Nuevo\",\n  \"lastName\": \"Cliente Demo\",\n  \"email\": \"nuevo.cliente@demo.electrostore.pe\",\n  \"password\": \"Cliente123*\",\n  \"phone\": \"987000111\"\n}",
+              "raw": "{\n  \"firstName\": \"Nuevo\",\n  \"lastName\": \"Cliente Demo\",\n  \"email\": \"nuevo.cliente@demo.electrostore.pe\",\n  \"password\": \"{{customerPassword}}\",\n  \"phone\": \"987000111\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -210,7 +210,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"Cliente123*\",\n  \"newPassword\": \"Cliente123*\"\n}",
+              "raw": "{\n  \"currentPassword\": \"{{customerPassword}}\",\n  \"newPassword\": \"{{customerPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -759,7 +759,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Cliente\",\n  \"lastName\": \"Administrado\",\n  \"email\": \"cliente.admin@demo.electrostore.pe\",\n  \"phone\": \"999111222\",\n  \"password\": \"Cliente123*\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"firstName\": \"Cliente\",\n  \"lastName\": \"Administrado\",\n  \"email\": \"cliente.admin@demo.electrostore.pe\",\n  \"phone\": \"999111222\",\n  \"password\": \"{{customerPassword}}\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1680,6 +1680,37 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.environment.get(\"baseUrl\") || pm.collectionVariables.get(\"baseUrl\") || \"http://localhost:4000\";",
+                  "const token = pm.environment.get(\"tokenUsuario\") || pm.collectionVariables.get(\"tokenUsuario\");",
+                  "const productId = Number(pm.environment.get(\"productId\") || pm.collectionVariables.get(\"productId\") || 1);",
+                  "const addressId = pm.environment.get(\"addressId\") || pm.collectionVariables.get(\"addressId\");",
+                  "const headers = { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + token };",
+                  "pm.sendRequest({ url: base + \"/api/cart\", method: \"DELETE\", header: headers }, (clearErr) => {",
+                  "  if (clearErr) { console.error(clearErr); return; }",
+                  "  pm.sendRequest({ url: base + \"/api/cart/items\", method: \"POST\", header: headers, body: { mode: \"raw\", raw: JSON.stringify({ productId, quantity: 1 }) } }, (cartErr) => {",
+                  "    if (cartErr) { console.error(cartErr); return; }",
+                  "    const payload = { notes: \"Pedido de prueba SENATI (setup caso 10)\" };",
+                  "    if (addressId) payload.addressId = Number(addressId);",
+                  "    pm.sendRequest({ url: base + \"/api/orders\", method: \"POST\", header: headers, body: { mode: \"raw\", raw: JSON.stringify(payload) } }, (orderErr, orderRes) => {",
+                  "      if (orderErr) { console.error(orderErr); return; }",
+                  "      const data = orderRes.json();",
+                  "      if (data && data.order && data.order.id) {",
+                  "        pm.environment.set(\"orderId\", String(data.order.id));",
+                  "        pm.collectionVariables.set(\"orderId\", String(data.order.id));",
+                  "      } else {",
+                  "        console.error(\"Setup caso 10: no se pudo crear el pedido\", data);",
+                  "      }",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
