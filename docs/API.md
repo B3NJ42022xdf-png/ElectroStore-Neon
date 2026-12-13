@@ -66,7 +66,7 @@ Formato de error de validación:
 | Clientes | — | Admin: `GET/POST/PUT /api/admin/customers[/:id]`, `PATCH /:id/toggle` |
 | Pedidos | — | Cliente: `POST /api/orders`, `GET /api/orders/mine`, `GET /api/orders/:id`; Admin: `GET /api/admin/orders[/:id]`, `PATCH /:id/status`, `DELETE /:id` |
 | Proveedores | No hay modelo en `schema.prisma`; validación lista en `proveedor.schema.js` | — |
-| Reseñas | `GET /api/reviews?productId=`, `GET /api/reviews/:id` | `POST /api/reviews`, `PUT/PATCH /api/reviews/:id`, `DELETE /api/reviews/:id` (autor o ADMIN) |
+| Reseñas | `GET /api/reviews?productId=`, `GET /api/reviews/:id` | `POST /api/reviews`, `PUT/PATCH /api/reviews/:id`, `DELETE /api/reviews/:id` (solo ADMIN para editar y eliminar) |
 | Direcciones | — | `GET/POST/PUT/PATCH/DELETE /api/addresses[/:id]` |
 | Carrito | — | `GET /api/cart`, `POST /items`, `PUT/PATCH /items/:itemId`, `DELETE /items/:itemId`, `DELETE /` |
 | Detalles de pedido | `OrderItem` anidado en `Order` | Se gestionan dentro de pedidos |
@@ -92,7 +92,7 @@ Disponible en `/api-docs`. Usa **Authorize** con `Bearer <token>` o inicia sesi�
 - `postman/ElectroStore-Neon.postman_environment.json` (Local)
 - `postman/ElectroStore-Neon-Render.postman_environment.json` (Render)
 
-Carpetas de pruebas: **Casos SENATI (9)** y **Validaciones SENATI (5)**. Los scripts de login guardan `tokenAdmin` y `tokenUsuario`.
+Para la evaluación ejecuta Proyecto-Final.postman_collection.json. Consulta la guía en ENTREGA.md.
 
 ## Base de datos
 
