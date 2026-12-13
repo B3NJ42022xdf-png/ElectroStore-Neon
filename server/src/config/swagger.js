@@ -644,7 +644,7 @@ export const swaggerSpec = {
     "/api/reviews": {
       post: {
         tags: ["Reseñas"],
-        summary: "Crear/actualizar reseña de un producto",
+        summary: "Crear reseña de un producto",
         security: auth,
         requestBody: {
           required: true,
@@ -938,7 +938,7 @@ addOperation("/api/admin/orders/{id}", "get", {
 addOperation("/api/admin/orders/{id}", "delete", {
   tags: ["Admin"],
   summary: "Eliminar pedido (solo ADMIN)",
-  description: "Elimina el pedido y sus detalles. Un usuario CUSTOMER recibe 403.",
+  description: "Elimina un pedido cancelado y sus detalles. Un usuario CUSTOMER recibe 403.",
   security: auth,
   parameters: [idParam],
   responses: {
@@ -980,7 +980,7 @@ addOperation("/api/reviews", "get", {
 
 addOperation("/api/reviews", "post", {
   tags: ["Reseñas"],
-  summary: "Crear o actualizar la reseña del usuario para un producto",
+  summary: "Crear la reseña del usuario para un producto",
   security: auth,
   requestBody: {
     required: true,
@@ -1015,7 +1015,7 @@ addOperation("/api/reviews/{id}", "get", {
 
 addOperation("/api/reviews/{id}", "put", {
   tags: ["Reseñas"],
-  summary: "Actualizar reseña (autor o ADMIN)",
+  summary: "Actualizar reseña (solo ADMIN)",
   security: auth,
   parameters: [idParam],
   requestBody: {
@@ -1043,7 +1043,7 @@ addOperation("/api/reviews/{id}", "put", {
 
 addOperation("/api/reviews/{id}", "patch", {
   tags: ["Reseñas"],
-  summary: "Actualizar parcialmente una reseña (autor o ADMIN)",
+  summary: "Actualizar parcialmente una reseña (solo ADMIN)",
   security: auth,
   parameters: [idParam],
   requestBody: {
@@ -1071,7 +1071,7 @@ addOperation("/api/reviews/{id}", "patch", {
 
 addOperation("/api/reviews/{id}", "delete", {
   tags: ["Reseñas"],
-  summary: "Eliminar reseña (autor o ADMIN)",
+  summary: "Eliminar reseña (solo ADMIN)",
   security: auth,
   parameters: [idParam],
   responses: {
@@ -1869,3 +1869,50 @@ for (const methods of Object.values(swaggerSpec.paths)) {
 swaggerSpec.info.description +=
   "\n\n**Tablas de la base de datos (17):** Role, User, PasswordResetToken, Category, Brand, Product, ProductImage, ProductSpecification, Cart, CartItem, Favorite, Address, Order, OrderItem, Promotion, Review, InventoryMovement. " +
   "Cada una tiene su esquema al final de esta página. La configuración de la tienda (`/api/admin/config`) se guarda en un archivo JSON y no representa una tabla de la base de datos.";
+
+// Contrato del recurso evaluado en el proyecto final
+const reviews = swaggerSpec.paths["/api/reviews"];
+const detail = swaggerSpec.paths["/api/reviews/{id}"];
+reviews.get.parameters = [
+  ["page", {type:"integer",minimum:1,maximum:40000000,default:1}],
+  ["limit", {type:"integer",minimum:1,maximum:50,default:10}],
+  ["productId", {type:"integer",minimum:1}],
+  ["q", {type:"string",minLength:1,maxLength:120}],
+].map(([name,schema])=>({name,schema,in:"query",description: name==="q" ? "Texto del comentario" : name}));
+const sample = {id:7,productId:1,rating:5,comment:"Excelente sonido",user:{firstName:"Ana",lastName:"Pérez"},product:{id:1,name:"Audífonos",slug:"audifonos"}};
+reviews.get.responses[200] = {description:"Listado público",content:{"application/json":{example:{ok:true,data:[sample],items:[sample],meta:{page:1,limit:10,total:1,totalPages:1}}}}};
+reviews.get.description = "Público. Filtra por producto y texto del comentario.";
+detail.get.description = "Público. Incluye producto y autor.";
+reviews.post.description = "Cliente o ADMIN. Una reseña por producto y usuario.";
+reviews.post.security = auth;
+delete reviews.post.responses[404];
+reviews.post.responses[409] = {description:"El usuario ya reseñó el producto."};
+reviews.post.responses[400] = {description:"Datos inválidos o producto inexistente."};
+reviews.post.requestBody.content["application/json"].example = {productId:1,rating:5,comment:"Excelente sonido"};
+for (const method of ["put","patch","delete"]) {
+  const op = detail[method];
+  op.security = auth;
+  op.description = "Solo ADMIN.";
+  op.responses[403] = responseRef("Forbidden");
+}
+detail.put.requestBody.content["application/json"].schema.required = ["rating"];
+detail.put.requestBody.content["application/json"].example = {rating:4,comment:"Buen sonido"};
+detail.patch.requestBody.content["application/json"].example = {rating:5};
+detail.delete.responses = {...detail.delete.responses,204:{description:"Reseña eliminada"}};
+delete detail.delete.responses[200];
+swaggerSpec.paths["/api/admin/orders/{id}"].delete.responses[409] = {description:"Solo se eliminan pedidos cancelados."};
+swaggerSpec.paths["/api/admin/orders/{id}/status"].patch.responses[409] = {description:"Transición no permitida o actualización concurrente."};
+
+for (const op of [detail.get,detail.delete]) op.responses[400]=responseRef("ValidationError");
+for (const [path, operations] of Object.entries(swaggerSpec.paths)) {
+  for (const [verb, op] of Object.entries(operations)) {
+    const admin = path.startsWith("/api/admin/") || (path.startsWith("/api/productos") && verb !== "get");
+    if (admin) {
+      op.security = auth;
+      op.responses[403] ??= responseRef("Forbidden");
+      op.description = "Solo ADMIN. " + (op.description || "");
+    } else if (!op.description) {
+      op.description = op.security?.length ? "Requiere una sesión activa." : "Acceso público.";
+    }
+  }
+}
