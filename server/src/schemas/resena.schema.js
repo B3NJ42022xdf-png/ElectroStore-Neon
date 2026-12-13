@@ -12,13 +12,13 @@ const ratingField = numberField("La calificación", {
   max: 5,
 });
 
-const resenaBase = z.object({
+export const resenaBase = z.object({
   rating: ratingField,
   comment: optionalTextField("El comentario", { max: 1000 }),
 });
 
 export const crearResenaSchema = z.object({
-  productId: idSchema,
+  productId: idSchema.pipe(z.number().max(2147483647)),
   rating: ratingField,
   comment: optionalTextField("El comentario", { max: 1000 }),
 });
@@ -26,5 +26,8 @@ export const crearResenaSchema = z.object({
 export const actualizarResenaSchema = requerirAlMenosUnCampo(resenaBase.partial());
 
 export const resenaQuerySchema = z.object({
-  productId: idSchema.optional(),
+  productId: idSchema.pipe(z.number().max(2147483647)).optional(),
+  q: z.string().trim().min(1).max(120).optional(),
+  page: z.coerce.number().int().min(1).max(40000000).default(1),
+  limit: z.coerce.number().int().positive().max(50).default(10),
 });
