@@ -1,5 +1,7 @@
 # ElectroStore-Neon
 
+**Proyecto final de Backend** · [Guía de evaluación, Postman y despliegue](ENTREGA.md). Usa Node.js 22.18 o posterior compatible.
+
 Tienda electrónica full stack desarrollada con React + Vite, Node.js + Express, Prisma ORM 7 y PostgreSQL (Neon).
 
 ## Stack
@@ -179,47 +181,18 @@ Con el backend en marcha, abre:
 http://localhost:4000/api-docs
 ```
 
-Incluye todos los endpoints (auth, catálogo, carrito, favoritos, pedidos, direcciones, reseñas, promociones y admin), autenticación por cookie `es_session` **y Bearer Token** (botón **Authorize**), y los endpoints legacy `/api/productos` marcados como *deprecated* (sus escrituras requieren rol ADMIN). Los endpoints de escritura documentan la respuesta `ValidationError` (HTTP 400 con detalle por campo), los conflictos `409`, `401/403/404` y `500`; además se documentan los `GET` por ID de admin, el detalle de categoría/marca por slug, el CRUD de reseñas y `DELETE /api/admin/orders/:id` (solo ADMIN, 204). En Swagger UI puedes iniciar sesión para reutilizar la cookie o pegar el `token` en **Authorize** como `Bearer <token>`.
+Incluye todos los endpoints (auth, catálogo, carrito, favoritos, pedidos, direcciones, reseñas, promociones y admin), autenticación por cookie `es_session` **y Bearer Token** (botón **Authorize**), y los endpoints legacy `/api/productos` marcados como *deprecated* (sus escrituras requieren rol ADMIN). Los endpoints de escritura documentan la respuesta `ValidationError` (HTTP 400 con detalle por campo), los conflictos `409`, `401/403/404` y `500`; además se documentan los `GET` por ID de admin, el detalle de categoría/marca por slug, el CRUD de reseñas y `DELETE /api/admin/orders/:id` (solo ADMIN, pedido cancelado, 204). En Swagger UI puedes iniciar sesión para reutilizar la cookie o pegar el `token` en **Authorize** como `Bearer <token>`.
 
 ## Pruebas con Postman
 
-Importa en Postman:
-
-- `postman/ElectroStore-Neon.postman_collection.json`
-- `postman/ElectroStore-Neon.postman_environment.json` (Local)
-- `postman/ElectroStore-Neon-Render.postman_environment.json` (Render; reemplaza `baseUrl` por tu URL)
-
-Selecciona el environment **ElectroStore-Neon - Local** y verifica `baseUrl` (`http://localhost:4000`). Ejecuta primero **Login admin** y **Login cliente**: los scripts guardan `tokenAdmin` y `tokenUsuario` como variables de colección y las peticiones protegidas envían `Authorization: Bearer {{tokenAdmin|tokenUsuario}}` (la cookie también queda en el cookie jar).
-
-La carpeta **Casos SENATI (9)** agrupa las pruebas mínimas del proyecto, ejecutables con **Postman Runner** en orden:
-
-1. Login admin OK (200, guarda `tokenAdmin`).
-2. Login cliente OK (200, guarda `tokenUsuario`).
-3. Login con contraseña incorrecta (401).
-4. Crear producto sin token (401).
-5. Crear producto con datos inválidos (400 + arreglo `errors`).
-6. Crear reseña como usuario permitido (201).
-7. Eliminar pedido como usuario sin permiso (403).
-8. Obtener recurso inexistente (404).
-9. Listar productos paginado con relaciones (200, valida `data`/`items` y `meta`).
-10. Eliminar pedido como admin (204).
-
-La carpeta **Validaciones SENATI (5)** verifica 5 negativas de `POST /api/admin/products` (todas 400): nombre demasiado corto, precio negativo, stock negativo, clave foránea inexistente y campo obligatorio ausente.
-
-La carpeta **Validación de productos (5 negativas + 1 positiva)** conserva una batería previa con caso positivo (201) y limpieza. Todo requiere una base de datos migrada y sembrada; no se ejecutan migraciones ni seed automáticamente desde Postman.
+La colección de evaluación es `postman/Proyecto-Final.postman_collection.json`. Incluye 17 solicitudes ordenadas. Consulta [ENTREGA.md](ENTREGA.md) para configurar Local y Render. La colección ElectroStore-Neon es material adicional para exploración manual.
 
 ## Despliegue en Render
 
-El archivo `render.yaml` define un **único servicio web** (Node): Express sirve la API y el build de React en el mismo origen, por lo que la cookie `SameSite=Lax`/`Secure` funciona sin CORS cruzado.
-
-1. Crea un **Web Service** conectado a tu repositorio de GitHub (Blueprint opcional con `render.yaml`).
-2. Build: `npm ci && npm run build` · Start: `npm run start` · Health check: `/api/health`.
-3. Define variables: `DATABASE_URL` (Neon con `sslmode=require`), `JWT_SECRET`, `APP_ORIGIN` y `PUBLIC_APP_URL` (URL pública del servicio), y opcionalmente `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
-4. **Plan Free:** `preDeployCommand` no está disponible en instancias gratuitas (requiere plan pago), por eso no se usa. Ejecuta las migraciones manualmente y con tu autorización antes del primer deploy: `DATABASE_URL=... npm run prisma:deploy`. Si prefieres migraciones automáticas por deploy, cambia el `buildCommand` a `npm ci && npm run build && npm run prisma:deploy`. `autoDeploy` está desactivado para que ningún push despliegue por sí solo.
+El Blueprint instala dependencias, genera Prisma por postinstall, compila React y aplica migraciones pendientes durante el build. Configura una base de pruebas y revisa las migraciones antes de desplegar. El seed se ejecuta por separado. Consulta [ENTREGA.md](ENTREGA.md).
 
 ## Notas
 
-- **Neon está conectado** (`prisma migrate status` carga la configuración y detecta la base `neondb`), pero la migración `20260404000000_init` **aún no se aplica** porque se requiere autorización explícita. La base está vacía hasta ejecutar `npm run prisma:deploy` y `npm run prisma:seed`.
 - El modelo `Proveedor` **no existe** en `schema.prisma`: `server/src/schemas/proveedor.schema.js` deja la validación lista para cuando se agregue el modelo, sin crear tablas ni rutas ficticias. Los "detalles de pedido" corresponden a `OrderItem` dentro de `Order`.
 - No se ejecutaron migraciones, seed, `git push` ni despliegues sin autorización.
 - El seed incluye productos de demostración con imágenes de Unsplash (URLs externas), 5 clientes, direcciones y 6 pedidos demo.

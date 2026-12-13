@@ -6,24 +6,18 @@ services:
     region: oregon
     branch: main
     # Un solo servicio: Express sirve la API y el build de React (mismo origen => cookies seguras).
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build && npm run prisma:deploy
     startCommand: npm run start
     healthCheckPath: /api/health
-    # IMPORTANTE (plan Free de Render):
-    # - `preDeployCommand` NO está disponible en instancias gratuitas (requiere plan pago),
-    #   por eso se eliminó para que el Blueprint sea válido en Free.
-    # - Alternativa en Free: ejecutar migraciones manualmente (con autorización) antes del primer deploy:
-    #     DATABASE_URL=... npm run prisma:deploy
-    # - Si más adelante autorizas migraciones automáticas por deploy, cambia buildCommand a:
-    #     npm ci --include=dev && npm run build && npm run prisma:deploy
-    # No desplegar automáticamente al hacer push; el despliegue es manual y autorizado.
     autoDeploy: false
     envVars:
       - key: NODE_VERSION
-        value: 22.14.0
+        value: 22.18.0
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: JWT_SECRET
         generateValue: true
