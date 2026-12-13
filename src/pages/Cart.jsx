@@ -70,6 +70,8 @@ export default function Cart() {
             <div className="summary">
               <h3>Resumen</h3>
               <div className="summary-row"><span>Subtotal</span><span>{formatPEN(subtotal)}</span></div>
+              {subtotal > 0 && <div style={{marginBlock:"1rem"}}><small>{subtotal >= 500 ? "¡Tienes envío gratis!" : "Te faltan " + formatPEN(500-subtotal) + " para el envío gratis"}</small>
+              <progress aria-label="Avance para envío gratis" className="shipping-progress" max="500" value={Math.min(500,subtotal)} /></div>}
               <div className="summary-row"><span>Envío</span><span>{shipping === 0 ? "Gratis" : formatPEN(shipping)}</span></div>
               <div className="summary-row total"><span>Total</span><span>{formatPEN(total)}</span></div>
               <div className="form-group" style={{ marginTop: "1rem" }}>
