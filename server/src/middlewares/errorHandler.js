@@ -33,7 +33,7 @@ export function errorHandler(err, req, res, _next) {
 
   if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
     status = 401;
-    message = "Sesi��n invǭlida o expirada.";
+    message = "Sesión inválida o expirada.";
   }
 
   if (err.type === "entity.parse.failed") {
